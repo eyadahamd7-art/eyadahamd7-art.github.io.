@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy New Year</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at top, #1b2a6b, #0a0f2c 70%);
+    color: #fff; font-family: Arial, Tahoma, sans-serif;
+    overflow-x: hidden; text-align: center; transition: background 1.5s;
+  }
+  body.love { background: radial-gradient(circle at top, #7a1f4d, #2a0a1f 70%); }
+  body.mama { background: radial-gradient(circle at top, #8b2a4f, #2a0a18 70%); }
+  body.f1 { background: radial-gradient(circle at top, #8b0000, #120000 70%); }
+  body.gold { background: radial-gradient(circle at top, #6b4e00, #1a1200 70%); }
+  body.teal { background: radial-gradient(circle at top, #006b6b, #001a1a 70%); }
+  body.purple { background: radial-gradient(circle at top, #4b2a8b, #0f0a24 70%); }
+  .card { position: relative; z-index: 2; padding: 30px; max-width: 500px; width: 92%; }
+  h1 { font-size: 2.2rem; margin-bottom: 20px; }
+  input {
+    width: 100%; padding: 14px; border-radius: 12px; border: none;
+    font-size: 1.1rem; text-align: center; margin-bottom: 14px;
+  }
+  button {
+    padding: 12px 26px; border: none; border-radius: 12px;
+    background: #ffd54a; color: #222; font-size: 1.05rem;
+    font-weight: bold; cursor: pointer; margin: 6px;
+  }
+  button.secondary { background: #ffffff33; color: #fff; }
+  #message, #loveCard { display: none; }
+  #greeting { font-size: 2.5rem; color: #ffd54a; margin-bottom: 16px; animation: pop 1s ease; }
+  .line {
+    font-size: 1.25rem; line-height: 1.8; margin: 10px 0;
+    opacity: 0; transform: translateY(16px);
+    animation: fade 1.2s ease forwards;
+  }
+  #loveTitle { font-size: 2.4rem; color: #ff8fb8; margin-bottom: 18px; animation: pop 1s ease; }
+  #giftWrap { display: none; margin-top: 26px; }
+  #gift { font-size: 5.5rem; cursor: pointer; display: inline-block; animation: bounce 1.4s infinite; }
+  #gift.open { animation: none; transform: scale(1.3); }
+  #giftHint { font-size: 1rem; opacity: 0.8; margin-top: 6px; }
+  #question { display: none; font-size: 1.9rem; color: #ffd1e3; margin-top: 20px; line-height: 1.6; animation: pop 1.2s ease; }
+  #lang { position: fixed; top: 14px; right: 14px; z-index: 3; }
+  @keyframes pop { 0% { transform: scale(0); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes fade { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+  @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+  .fly { position: fixed; top: -30px; z-index: 1; animation: fall linear forwards; pointer-events: none; }
+  .spark { width: 8px; height: 8px; border-radius: 50%; }
+  .emoji { font-size: 1.7rem; }
+  @keyframes fall { to { transform: translateY(112vh); opacity: 0; } }
+</style>
+</head>
+<body>
+<button id="lang" class="secondary" onclick="toggleLang()">العربية</button>
+
+<div class="card" id="ask">
+  <h1 id="askTitle">What is your name?</h1>
+  <input id="nameInput" type="text" maxlength="30">
+  <br>
+  <button id="goBtn" onclick="submitName()">Make my message</button>
+</div>
+
+<div class="card" id="message">
+  <div id="greeting"></div>
+  <div id="lines"></div>
+  <br>
+  <button id="shareBtn" onclick="share()">Share</button>
+  <button id="againBtn" class="secondary" onclick="again()">Another name</button>
+</div>
+
+<div class="card" id="loveCard">
+  <div id="loveTitle"></div>
+  <div id="loveLines"></div>
+  <div id="giftWrap">
+    <div id="gift" onclick="openGift()">🎁</div>
+    <div id="giftHint"></div>
+  </div>
+  <div id="question"></div>
+</div>
+
+<script>
+var lang = 'en';
+var currentName = '';
+var currentKey = '';
+
+var ui = {
+  en: { ask: 'What is your name?', go: 'Make my message', share: 'Share', again: 'Another name', copied: 'Link copied!', toggle: 'العربية' },
+  ar: { ask: 'ما هو اسمك؟', go: 'اصنع رسالتي', share: 'مشاركة', again: 'اسم آخر', copied: 'تم نسخ الرابط!', toggle: 'English' }
+};
+
+var people = {
+  mama: {
+    match: ['mama', 'mom', 'mum', 'mommy', 'mother', 'ماما', 'أمي', 'امي', 'أمّي'],
+    theme: 'mama',
+    emoji: ['❤️', '🌹', '🌷', '✨'],
+    en: {
+      title: function (n) { return 'Happy New Year, Mama ❤️'; },
+      lines: [
+        'To the most precious person in my life.',
+        'Thank you for every prayer, every hug, and every sacrifice you made for me.',
+        'Everything good in me, I learned from you.',
+        'May this new year give you back all the love and peace you gave to us.',
+        'May you always be healthy, happy, and smiling.',
+        'I love you more than words can say, Mama. 🌹'
+      ]
+    },
+    ar: {
+      title: function (n) { return 'كل عام وأنتِ بخير يا أمّي ❤️'; },
+      lines: [
+        'إلى أغلى إنسانة في حياتي.',
+        'شكرا لكل دعاء وكل حضن وكل تضحية قدّمتِها من أجلي.',
+        'كل شيء جميل فيّ تعلّمته منكِ.',
+        'أتمنى أن تردّ لكِ هذه السنة كل الحب والسلام اللذين منحتِنا إيّاهم.',
+        'وأن تبقي دائما بصحة وسعادة وابتسامة.',
+        'بحبّكِ أكثر مما تصفه الكلمات يا أمّي. 🌹'
+      ]
+    }
+  },
+  kenzy: {
+    match: ['kenzy', 'kenzie', 'kenzi', 'كينزي'],
+    theme: 'f1',
+    emoji: ['🏁', '🏎️', '✨'],
+    en: {
+      title: function (n) { return 'Happy New Year, ' + n + '! 🏎️'; },
+      lines: [
+        'To my favourite cousin.',
+        'May your new year go faster than a Formula One pit stop.',
+        'May every race you run end on the podium.',
+        'And may the lights always go green for you.',
+        'Love you, cousin. Let\u2019s make this year a winner. ❤️'
+      ]
+    },
+    ar: {
+      title: function (n) { return 'كل عام وأنتِ بخير يا ' + n + '! 🏎️'; },
+      lines: [
+        'إلى أجمل ابنة عمّ أو ابنة خال.',
+        'أتمنى أن تمرّ سنتك أسرع من توقّف الصيانة في سباق الفورمولا وان.',
+        'وأن تنتهي كل منافسة تخوضينها على منصّة التتويج.',
+        'وأن تكون إشارة الانطلاق خضراء دائما معك.',
+        'بحبّك يا ابنة عمّي، خلّينا نخلّي هالسنة سنة فوز. ❤️'
+      ]
+    }
+  },
+  shrouk: {
+    match: ['shrouk', 'shorouk', 'shurouk', 'shuruk', 'shuru', 'شروق'],
+    theme: 'gold',
+    emoji: ['🌟', '✨', '🌸'],
+    en: {
+      title: function (n) { return 'Happy New Year, ' + n + '! ✨'; },
+      lines: [
+        'You are one of the best friends I have.',
+        'Thank you for every laugh and every good moment this year.',
+        'May the new year bring you light, like your name, a bright sunrise.',
+        'May all your dreams come true, and may you smile every single day.',
+        'I am lucky to have you as a friend. 🌟'
+      ]
+    },
+    ar: {
+      title: function (n) { return 'كل عام وأنتِ بخير يا ' + n + '! ✨'; },
+      lines: [
+        'أنتِ من أحلى الصديقات اللي عندي.',
+        'شكرا لكل ضحكة وكل لحظة حلوة في هالسنة.',
+        'أتمنى أن تحمل لكِ السنة الجديدة نورا مثل اسمكِ، شروق شمس مشرقة.',
+        'وأن تتحقّق كل أحلامكِ وتبتسمي كل يوم.',
+        'حظي حلو إنّي عندي صديقة مثلكِ. 🌟'
+      ]
+    }
+  },
+  maya: {
+    match: ['maya', 'maia', 'مايا'],
+    theme: 'purple',
+    emoji: ['🌸', '✨', '🦋'],
+    en: {
+      title: function (n) { return 'Happy New Year, ' + n + '! 🌸'; },
+      lines: [
+        'Wishing you a new year full of joy and good things.',
+        'May this year bring you happiness, health, and plenty of reasons to smile.',
+        'May every day surprise you in the best way.',
+        'Happy New Year, Maya! 🦋'
+      ]
+    },
+    ar: {
+      title: function (n) { return 'كل عام وأنتِ بخير يا ' + n + '! 🌸'; },
+      lines: [
+        'أتمنى لكِ سنة جديدة مليئة بالفرح والأشياء الجميلة.',
+        'أتمنى أن تجلب لكِ هذه السنة السعادة والصحة وكثيرا من الأسباب للابتسام.',
+        'وأن يفاجئكِ كل يوم بأجمل طريقة.',
+        'كل عام وأنتِ بخير يا مايا! 🦋'
+      ]
+    }
+  },
+  adam: {
+    match: ['adam', 'آدم', 'ادم'],
+    theme: 'teal',
+    emoji: ['⭐', '🎆', '🔥'],
+    en: {
+      title: function (n) { return 'Happy New Year, ' + n + '! 🎆'; },
+      lines: [
+        'To one of my best friends, my brother.',
+        'We went through a lot together, and I am grateful for every moment.',
+        'May this year be your year: more success, more peace, more wins.',
+        'You always have my back, and I always have yours.',
+        'Let\u2019s make this one a legend. 🔥'
+      ]
+    },
+    ar: {
+      title: function (n) { return 'كل عام وأنت بخير يا ' + n + '! 🎆'; },
+      lines: [
+        'إلى أحد أغلى أصحابي، إلى أخي.',
+        'مرّينا بكثير من الأشياء مع بعض، وممنون لكل لحظة.',
+        'أتمنى أن تكون هذه السنة سنتك: نجاح أكثر وراحة أكثر وانتصارات أكثر.',
+        'أنت دائما سندي وأنا دائما سندك.',
+        'خلّينا نخلّي هالسنة أسطورة. 🔥'
+      ]
+    }
+  },
+  kareem: {
+    match: ['kareem', 'karim', 'kareim', 'كريم'],
+    theme: 'gold',
+    emoji: ['🎆', '⭐', '💪'],
+    en: {
+      title: function (n) { return 'Happy New Year, ' + n + '! 🎆'; },
+      lines: [
+        'To my best friend, my brother.',
+        'Thanks for all the laughs, the talks, and the good times.',
+        'May this year bring you everything you work for, and more.',
+        'You are a real one, and I am lucky to know you.',
+        'Here is to a huge year together. 💪'
+      ]
+    },
+    ar: {
+      title: function (n) { return 'كل عام وأنت بخير يا ' + n + '! 🎆'; },
+      lines: [
+        'إلى أغلى صديق، إلى أخي.',
+        'شكرا على كل الضحكات والحكايات والأوقات الحلوة.',
+        'أتمنى أن تجلب لك هذه السنة كل ما تتعب من أجله وأكثر.',
+        'أنت إنسان نادر وحظي حلو إني أعرفك.',
+        'أجمل سنة معا إن شاء الله. 💪'
+      ]
+    }
+  },
+  noor: {
+    match: ['noor', 'nour', 'nur', 'نور'],
+    theme: 'teal',
+    emoji: ['⭐', '🌟', '🎆'],
+    en: {
+      title: function (n) { return 'Happy New Year, ' + n + '! 🌟'; },
+      lines: [
+        'To my best friend, my brother.',
+        'You are the kind of friend who makes every day better.',
+        'May this year be full of light, just like your name.',
+        'Thank you for always being there for me.',
+        'Let\u2019s have the best year yet. 🌟'
+      ]
+    },
+    ar: {
+      title: function (n) { return 'كل عام وأنت بخير يا ' + n + '! 🌟'; },
+      lines: [
+        'إلى أغلى صديق، إلى أخي.',
+        'أنت الصديق اللي يخلّي كل يوم أحسن.',
+        'أتمنى أن تكون هذه السنة مليئة بالنور مثل اسمك.',
+        'شكرا إنك دائما موجود معي.',
+        'خلّينا نعيش أحلى سنة. 🌟'
+      ]
+    }
+  }
+};
+
+var fallback = {
+  theme: '',
+  emoji: ['✨', '🎆', '🎉'],
+  en: {
+    title: function (n) { return 'Happy New Year, ' + n + '! 🎉'; },
+    lines: [
+      'Wishing you a year full of joy, health, and good surprises.',
+      'May every day bring you something to smile about.',
+      'And may all your hopes come true.'
+    ]
+  },
+  ar: {
+    title: function (n) { return 'كل عام وأنت بخير يا ' + n + '! 🎉'; },
+    lines: [
+      'أتمنى لك سنة مليئة بالفرح والصحة والمفاجآت الجميلة.',
+      'أتمنى أن يحمل لك كل يوم شيئا تبتسم له.',
+      'وأن تتحقّق كل أمنياتك.'
+    ]
+  }
+};
+
+var bessan = {
+  match: ['bessan', 'bisan', 'beesan', 'besan', 'بيسان'],
+  en: {
+    title: function (n) { return 'Happy New Year, ' + n + ' ❤️'; },
+    lines: [
+      'You are such a good friend to me.',
+      'Every time we talk, my day gets brighter.',
+      'Your smile is the best part of any moment.',
+      'You make everything feel easier and more beautiful.',
+      'This new year, I realised something I can no longer keep inside.',
+      'I love you, and I wanted you to hear it from me.'
+    ],
+    hint: 'I have a gift for you. Tap it 👇',
+    question: 'Will you be my girlfriend? ❤️'
+  },
+  ar: {
+    title: function (n) { return 'كل عام وأنتِ بخير يا ' + n + ' ❤️'; },
+    lines: [
+      'أنتِ صديقة غالية على قلبي كثيرا.',
+      'كل مرة نتكلم فيها يصير يومي أحلى.',
+      'ابتسامتك أجمل شيء في أي لحظة.',
+      'معكِ كل شيء يصير أسهل وأجمل.',
+      'في هذه السنة الجديدة فهمت شيئا ما عدت أقدر أخبّيه.',
+      'أنا أحبكِ، وأردت أن تسمعيها مني.'
+    ],
+    hint: 'عندي لكِ هدية. اضغطي عليها 👇',
+    question: 'هل تكونين حبيبتي؟ ❤️'
+  }
+};
+
+function clean(s) { return s.trim().toLowerCase(); }
+
+function findPerson(n) {
+  var s = clean(n);
+  if (bessan.match.indexOf(s) !== -1) return 'bessan';
+  for (var k in people) {
+    if (people[k].match.indexOf(s) !== -1) return k;
+  }
+  return '';
+}
+
+function applyLang() {
+  var t = ui[lang];
+  document.documentElement.lang = lang;
+  document.body.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.getElementById('askTitle').textContent = t.ask;
+  document.getElementById('goBtn').textContent = t.go;
+  document.getElementById('shareBtn').textContent = t.share;
+  document.getElementById('againBtn').textContent = t.again;
+  document.getElementById('lang').textContent = t.toggle;
+}
+
+function toggleLang() {
+  lang = lang === 'en' ? 'ar' : 'en';
+  applyLang();
+  if (currentName) { render(); }
+}
+
+function submitName() {
+  var n = document.getElementById('nameInput').value.trim();
+  if (!n) return;
+  currentName = n;
+  currentKey = findPerson(n);
+  document.getElementById('ask').style.display = 'none';
+  render();
+}
+
+function resetThemes() {
+  document.body.className = '';
+}
+
+function render() {
+  resetThemes();
+  if (currentKey === 'bessan') { showLove(); return; }
+  var p = currentKey ? people[currentKey] : fallback;
+  var m = p[lang];
+  document.getElementById('loveCard').style.display = 'none';
+  document.getElementById('message').style.display = 'block';
+  if (p.theme) { document.body.classList.add(p.theme); }
+  document.getElementById('greeting').textContent = m.title(currentName);
+  var box = document.getElementById('lines');
+  box.innerHTML = '';
+  for (var i = 0; i < m.lines.length; i++) {
+    var d = document.createElement('div');
+    d.className = 'line';
+    d.style.animationDelay = (i * 1.3 + 0.4) + 's';
+    d.textContent = m.lines[i];
+    box.appendChild(d);
+  }
+  rain(p.emoji);
+}
+
+function showLove() {
+  var m = bessan[lang];
+  document.body.classList.add('love');
+  document.getElementById('message').style.display = 'none';
+  document.getElementById('loveCard').style.display = 'block';
+  document.getElementById('loveTitle').textContent = m.title(currentName);
+  document.getElementById('giftHint').textContent = m.hint;
+  document.getElementById('giftHint').style.display = 'block';
+  document.getElementById('question').textContent = m.question;
+  document.getElementById('question').style.display = 'none';
+  document.getElementById('gift').classList.remove('open');
+  document.getElementById('gift').textContent = '🎁';
+  var box = document.getElementById('loveLines');
+  box.innerHTML = '';
+  for (var i = 0; i < m.lines.length; i++) {
+    var d = document.createElement('div');
+    d.className = 'line';
+    d.style.animationDelay = (i * 1.6 + 0.5) + 's';
+    d.textContent = m.lines[i];
+    box.appendChild(d);
+  }
+  var wrap = document.getElementById('giftWrap');
+  wrap.style.display = 'none';
+  setTimeout(function () { wrap.style.display = 'block'; wrap.style.animation = 'fade 1.2s ease'; }, m.lines.length * 1600 + 1200);
+  rain(['❤️', '💖', '💕', '💗', '🌹']);
+}
+
+function openGift() {
+  var g = document.getElementById('gift');
+  g.classList.add('open');
+  g.textContent = '💖';
+  document.getElementById('giftHint').style.display = 'none';
+  document.getElementById('question').style.display = 'block';
+  rain(['❤️', '💖', '💕', '💗', '🌹']);
+  rain(['❤️', '💖', '💕', '💗', '🌹']);
+}
+
+function again() {
+  currentName = '';
+  currentKey = '';
+  resetThemes();
+  document.getElementById('message').style.display = 'none';
+  document.getElementById('loveCard').style.display = 'none';
+  document.getElementById('ask').style.display = 'block';
+  document.getElementById('nameInput').value = '';
+}
+
+function share() {
+  var url = location.origin + location.pathname + '?name=' + encodeURIComponent(currentName) + '&lang=' + lang;
+  if (navigator.share) {
+    navigator.share({ title: 'Happy New Year', url: url });
+  } else {
+    navigator.clipboard.writeText(url).then(function () { alert(ui[lang].copied); });
+  }
+}
+
+function rain(icons) {
+  var colors = ['#ffd54a', '#ff6b6b', '#4dd0e1', '#a5d6a7', '#ffffff'];
+  for (var i = 0; i < 45; i++) {
+    var e = document.createElement('div');
+    e.className = 'fly';
+    if (Math.random() < 0.4) {
+      e.className += ' spark';
+      e.style.background = colors[Math.floor(Math.random() * colors.length)];
+    } else {
+      e.className += ' emoji';
+      e.textContent = icons[Math.floor(Math.random() * icons.length)];
+    }
+    e.style.left = Math.random() * 100 + 'vw';
+    e.style.animationDuration = (3 + Math.random() * 4) + 's';
+    e.style.animationDelay = (Math.random() * 2) + 's';
+    document.body.appendChild(e);
+    setTimeout(function (el) { el.remove(); }.bind(null, e), 9500);
+  }
+}
+
+var params = new URLSearchParams(location.search);
+if (params.get('lang') === 'ar') { lang = 'ar'; }
+applyLang();
+if (params.get('name')) {
+  document.getElementById('nameInput').value = params.get('name');
+  submitName();
+}
+</script>
+</body>
+</html>
